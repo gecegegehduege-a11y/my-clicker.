@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Coin Clicker Mini App</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .header {
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .user-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .balance-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 40px;
+      font-weight: 800;
+    }
+
+    .passive-info {
+      font-size: 14px;
+      color: #38bdf8;
+      margin-top: 4px;
+    }
+
+    .coin-area {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+    }
+
+    .coin-btn {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 8px solid #f59e0b;
+      background: radial-gradient(circle at 30% 30%, #fde047, #eab308 60%, #b45309 100%);
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.4), inset 0 4px 12px rgba(255, 255, 255, 0.6);
+      font-size: 72px;
+      font-weight: 900;
+      color: #78350f;
+      cursor: pointer;
+      transition: transform 0.07s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .coin-btn:active {
+      transform: scale(0.93);
+    }
+
+    .float-text {
+      position: fixed;
+      font-size: 26px;
+      font-weight: 800;
+      color: #fde047;
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-90px) scale(1.2); }
+    }
+
+    .bottom-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .energy-box {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 10px 14px;
+      border-radius: 14px;
+    }
+
+    .energy-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .energy-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      transition: width 0.15s ease;
+    }
+
+    .shop {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .upgrade-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .upgrade-card:active {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .upgrade-card.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .upg-title {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .upg-lvl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .upg-cost {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fde047;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="user-badge" id="username">Игрок</div>
+    <div class="balance-wrap">
+      <span>🪙</span>
+      <span id="balance">0</span>
+    </div>
+    <div class="passive-info">+<span id="passiveRate">0</span> / сек</div>
+  </div>
+
+  <div class="coin-area">
+    <button class="coin-btn" id="coinBtn">₿</button>
+  </div>
+
+  <div class="bottom-panel">
+    <div class="energy-box">
+      <div class="energy-header">
+        <span>⚡ Энергия</span>
+        <span><span id="energyVal">500</span> / <span id="maxEnergyVal">500</span></span>
+      </div>
+      <div class="energy-bar-bg">
+        <div class="energy-bar-fill" id="energyFill"></div>
+      </div>
+    </div>
+
+    <div class="shop">
+      <div class="upgrade-card" id="btnTap" onclick="buyUpgrade('tap')">
+        <div class="upg-title">👆 Сила клика</div>
+        <div class="upg-lvl">Ур. <span id="lvlTap">1</span></div>
+        <div class="upg-cost">🪙 <span id="costTap">50</span></div>
+      </div>
+
+      <div class="upgrade-card" id="btnEnergy" onclick="buyUpgrade('energy')">
+        <div class="upg-title">🔋 Энергия</div>
+        <div class="upg-lvl">Ур. <span id="lvlEnergy">1</span></div>
+        <div class="upg-cost">🪙 <span id="costEnergy">100</span></div>
+      </div>
+
+      <div class="upgrade-card" id="btnPassive" onclick="buyUpgrade('passive')">
+        <div class="upg-title">🤖 Автоклик</div>
+        <div class="upg-lvl">Ур. <span id="lvlPassive">0</span></div>
+        <div class="upg-cost">🪙 <span id="costPassive">200</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const firstName = tg.initDataUnsafe?.user?.first_name;
+      if (firstName) {
+        document.getElementById('username').textContent = `Привет, ${firstName}!`;
+      }
+    }
+
+    const defaultState = {
+      balance: 0,
+      tapPower: 1,
+      tapLvl: 1,
+      tapCost: 50,
+      energy: 500,
+      maxEnergy: 500,
+      energyLvl: 1,
+      energyCost: 100,
+      passiveRate: 0,
+      passiveLvl: 0,
+      passiveCost: 200
+    };
+
+    let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem('clicker_save') || '{}'));
+
+    function saveState() {
+      localStorage.setItem('clicker_save', JSON.stringify(state));
+    }
+
+    function updateUI() {
+      document.getElementById('balance').textContent = Math.floor(state.balance).toLocaleString('ru-RU');
+      document.getElementById('passiveRate').textContent = state.passiveRate;
+      document.getElementById('energyVal').textContent = Math.floor(state.energy);
+      document.getElementById('maxEnergyVal').textContent = state.maxEnergy;
+      document.getElementById('energyFill').style.width = `${(state.energy / state.maxEnergy) * 100}%`;
+
+      document.getElementById('lvlTap').textContent = state.tapLvl;
+      document.getElementById('costTap').textContent = state.tapCost;
+      document.getElementById('btnTap').classList.toggle('disabled', state.balance < state.tapCost);
+
+      document.getElementById('lvlEnergy').textContent = state.energyLvl;
+      document.getElementById('costEnergy').textContent = state.energyCost;
+      document.getElementById('btnEnergy').classList.toggle('disabled', state.balance < state.energyCost);
+
+      document.getElementById('lvlPassive').textContent = state.passiveLvl;
+      document.getElementById('costPassive').textContent = state.passiveCost;
+      document.getElementById('btnPassive').classList.toggle('disabled', state.balance < state.passiveCost);
+    }
+
+    function spawnFloatText(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'float-text';
+      el.textContent = text;
+      el.style.left = `${x - 15}px`;
+      el.style.top = `${y - 25}px`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    document.getElementById('coinBtn').addEventListener('pointerdown', (e) => {
+      if (state.energy < state.tapPower) return;
+
+      state.balance += state.tapPower;
+      state.energy -= state.tapPower;
+
+      if (tg?.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+
+      spawnFloatText(e.clientX, e.clientY, `+${state.tapPower}`);
+      updateUI();
+      saveState();
+    });
+
+    function buyUpgrade(type) {
+      if (type === 'tap' && state.balance >= state.tapCost) {
+        state.balance -= state.tapCost;
+        state.tapLvl += 1;
+        state.tapPower += 1;
+        state.tapCost = Math.floor(state.tapCost * 1.6);
+      } else if (type === 'energy' && state.balance >= state.energyCost) {
+        state.balance -= state.energyCost;
+        state.energyLvl += 1;
+        state.maxEnergy += 250;
+        state.energy = state.maxEnergy;
+        state.energyCost = Math.floor(state.energyCost * 1.7);
+      } else if (type === 'passive' && state.balance >= state.passiveCost) {
+        state.balance -= state.passiveCost;
+        state.passiveLvl += 1;
+        state.passiveRate += 2;
+        state.passiveCost = Math.floor(state.passiveCost * 1.8);
+      }
+
+      if (tg?.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred('success');
+      }
+
+      updateUI();
+      saveState();
+    }
+
+    setInterval(() => {
+      let changed = false;
+      if (state.energy < state.maxEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + 2);
+        changed = true;
+      }
+      if (state.passiveRate > 0) {
+        state.balance += state.passiveRate;
+        changed = true;
+      }
+      if (changed) {
+        updateUI();
+        saveState();
+      }
+    }, 1000);
+
+    updateUI();
+  </script>
+</body>
+</html>
